@@ -1,6 +1,7 @@
 export interface Annotation {
   comment: string;
   line: number;
+  originalLine: number;
   context: string;
 }
 
@@ -175,7 +176,8 @@ export function processFile(input: string): ProcessResult {
       if (idx < raw.nextCodeLine) removedBefore++;
     }
     const cleanedLine = raw.nextCodeLine - removedBefore + 1; // 1-based
-    return { comment: raw.instruction, line: cleanedLine, context: raw.context };
+    const originalLine = raw.nextCodeLine + 1; // 1-based
+    return { comment: raw.instruction, line: cleanedLine, originalLine, context: raw.context };
   });
 
   return { annotations, text };
@@ -183,9 +185,12 @@ export function processFile(input: string): ProcessResult {
 
 // CLI mode
 if (import.meta.main) {
-  const filePath = process.argv[2];
+  const args = process.argv.slice(2);
+  const dry = args.includes("--dry");
+  const filePath = args.find((a) => a !== "--dry");
+
   if (!filePath) {
-    console.error("Usage: bun run llnt.ts <file-path>");
+    console.error("Usage: bun run llnt.ts [--dry] <file-path>");
     process.exit(1);
   }
 
@@ -196,16 +201,19 @@ if (import.meta.main) {
     process.exit(0);
   }
 
-  // Write cleaned file
-  await Bun.write(filePath, result.text);
+  if (!dry) {
+    await Bun.write(filePath, result.text);
+  }
 
   // Print markdown output
   for (const ann of result.annotations) {
-    console.log(`### \`${filePath}\` line ${ann.line}`);
-    console.log(ann.comment);
+    const line = dry ? ann.originalLine : ann.line;
+    console.log(`${filePath}:${line}`);
     if (ann.context) {
-      console.log(`\`${ann.context.trimEnd()}\``);
+      console.log(`\`${ann.context.trimEnd()}...\``);
     }
+    console.log(ann.comment);
+    console.log();
     console.log();
   }
 }

@@ -9,7 +9,7 @@ describe("processFile", () => {
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "rename this function", line: 2, context: "(defn bar [] ...)" },
+      { comment: "rename this function", line: 2, originalLine: 3, context: "(defn bar [] ...)" },
     ]);
     expect(result.text).toBe(`(ns foo)\n(defn bar [] ...)\n`);
   });
@@ -23,7 +23,7 @@ describe("processFile", () => {
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "refactor this to use\na transducer instead", line: 2, context: "(defn process [coll]" },
+      { comment: "refactor this to use\na transducer instead", line: 2, originalLine: 4, context: "(defn process [coll]" },
     ]);
     expect(result.text).toBe(
       `(ns foo)\n(defn process [coll]\n  (map inc (filter even? coll)))\n`
@@ -37,7 +37,7 @@ let y = 2;
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "use const instead of let", line: 2, context: "let y = 2;" },
+      { comment: "use const instead of let", line: 2, originalLine: 3, context: "let y = 2;" },
     ]);
     expect(result.text).toBe(`const x = 1;\nlet y = 2;\n`);
   });
@@ -51,7 +51,7 @@ function slow() {}
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "refactor this\nto use a map\nfor better perf", line: 2, context: "function slow() {}" },
+      { comment: "refactor this\nto use a map\nfor better perf", line: 2, originalLine: 5, context: "function slow() {}" },
     ]);
     expect(result.text).toBe(`const x = 1;\nfunction slow() {}\n`);
   });
@@ -64,7 +64,7 @@ def read_file(path):
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "add error handling here", line: 2, context: "def read_file(path):" },
+      { comment: "add error handling here", line: 2, originalLine: 3, context: "def read_file(path):" },
     ]);
     expect(result.text).toBe(
       `import os\ndef read_file(path):\n    return open(path).read()\n`
@@ -78,7 +78,7 @@ CREATE TABLE orders (id INT);
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "add index on email column", line: 2, context: "CREATE TABLE orders (id INT);" },
+      { comment: "add index on email column", line: 2, originalLine: 3, context: "CREATE TABLE orders (id INT);" },
     ]);
     expect(result.text).toBe(
       `SELECT * FROM users;\nCREATE TABLE orders (id INT);\n`
@@ -103,7 +103,7 @@ const y = 2;
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "rename this variable", line: 2, context: "const y = 2;" },
+      { comment: "rename this variable", line: 2, originalLine: 3, context: "const y = 2;" },
     ]);
     expect(result.text).toBe(`const x = 1;\nconst y = 2;\n`);
   });
@@ -119,7 +119,7 @@ function big() { return 42; }
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "extract this into\na helper function", line: 2, context: "function big() { return 42; }" },
+      { comment: "extract this into\na helper function", line: 2, originalLine: 7, context: "function big() { return 42; }" },
     ]);
     expect(result.text).toBe(`const x = 1;\nfunction big() { return 42; }\n`);
   });
@@ -132,7 +132,7 @@ function big() { return 42; }
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "use semantic HTML here", line: 2, context: '<span class="title">Hello</span>' },
+      { comment: "use semantic HTML here", line: 2, originalLine: 3, context: '<span class="title">Hello</span>' },
     ]);
     expect(result.text).toBe(
       `<div>\n<span class="title">Hello</span>\n</div>\n`
@@ -148,8 +148,8 @@ function big() { return 42; }
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "rename this", line: 2, context: "(defn bar [] ...)" },
-      { comment: "add docstring", line: 3, context: "(defn baz [] ...)" },
+      { comment: "rename this", line: 2, originalLine: 3, context: "(defn bar [] ...)" },
+      { comment: "add docstring", line: 3, originalLine: 5, context: "(defn baz [] ...)" },
     ]);
     expect(result.text).toBe(
       `(ns foo)\n(defn bar [] ...)\n(defn baz [] ...)\n`
@@ -163,8 +163,8 @@ function big() { return 42; }
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "first instruction", line: 1, context: ";; llnt second instruction" },
-      { comment: "second instruction", line: 1, context: "(defn foo [] ...)" },
+      { comment: "first instruction", line: 1, originalLine: 2, context: ";; llnt second instruction" },
+      { comment: "second instruction", line: 1, originalLine: 3, context: "(defn foo [] ...)" },
     ]);
     expect(result.text).toBe(`(defn foo [] ...)\n`);
   });
@@ -199,9 +199,9 @@ line4
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "clojure comment", line: 2, context: "line2" },
-      { comment: "js comment", line: 3, context: "line3" },
-      { comment: "python comment", line: 4, context: "line4" },
+      { comment: "clojure comment", line: 2, originalLine: 3, context: "line2" },
+      { comment: "js comment", line: 3, originalLine: 5, context: "line3" },
+      { comment: "python comment", line: 4, originalLine: 7, context: "line4" },
     ]);
     expect(result.text).toBe(`line1\nline2\nline3\nline4\n`);
   });
@@ -217,8 +217,8 @@ line4
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "refactor this\nuse atoms", line: 2, context: "(defn bar [] ...)" },
-      { comment: "add tests for this", line: 4, context: "(defn baz [] ...)" },
+      { comment: "refactor this\nuse atoms", line: 2, originalLine: 4, context: "(defn bar [] ...)" },
+      { comment: "add tests for this", line: 4, originalLine: 7, context: "(defn baz [] ...)" },
     ]);
     expect(result.text).toBe(
       `(ns foo)\n(defn bar [] ...)\n(defn mid [] ...)\n(defn baz [] ...)\n`
@@ -231,7 +231,7 @@ line4
 `;
     const result = processFile(input);
     expect(result.annotations).toEqual([
-      { comment: "remove this namespace", line: 2, context: "" },
+      { comment: "remove this namespace", line: 2, originalLine: 3, context: "" },
     ]);
     expect(result.text).toBe(`(ns foo)\n`);
   });
